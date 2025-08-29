@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数字炸弹｜Number Bomb</title>
+<style>
+:root{--bg1:#0f172a;--bg2:#1e293b;--fg:#e2e8f0;--muted:#94a3b8;--accent1:#22d3ee;--accent2:#a78bfa;--good:#34d399;--warn:#f59e0b;--bad:#ef4444;--card:#0b1020cc;--border:#2d3b53;--shadow:0 20px 60px rgba(0,0,0,.45)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 800px at 80% 10%,#1b2a4a,transparent),radial-gradient(1000px 700px at 0% 100%,#221b4a,transparent),linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--fg);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;display:grid;place-items:center}
+.card{position:relative;width:min(92vw,680px);background:var(--card);backdrop-filter:saturate(120%) blur(14px);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:28px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.row.single{grid-template-columns:1fr}
+.row.center{grid-template-columns:1fr;justify-items:center}
+.row.center .btn{width:min(320px,100%)}
+label{font-weight:600;letter-spacing:.3px;color:var(--muted)}
+input[type=number]{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:#0b1222;color:var(--fg);outline:none;transition:border-color .2s,transform .06s}
+input[type=number]:focus{border-color:#3b82f6}
+.btn{width:100%;display:inline-flex;justify-content:center;align-items:center;padding:14px 18px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#0a0f1f;font-weight:800;letter-spacing:.4px;cursor:pointer;user-select:none;transition:transform .06s,filter .2s,opacity .2s}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.kbd{display:inline-block;border:1px solid var(--border);padding:.1em .5em;border-radius:.5rem;background:#0b1222;color:var(--muted);font-size:.85em}
+.section{margin-top:18px}
+.hint{font-size:12px;color:var(--muted);text-align:center}
+.stats{display:flex;justify-content:space-between;gap:10px;margin-top:10px;color:var(--muted);font-size:.95em}
+.output{display:flex;align-items:center;justify-content:center;min-height:72px;border:1px dashed var(--border);border-radius:16px;background:#0b1222;color:#e5e7eb;font-size:28px;font-weight:800;letter-spacing:.4px;text-align:center}
+.output.big{font-size:40px;letter-spacing:.8px}
+.bar{position:relative;height:16px;border-radius:999px;background:linear-gradient(90deg,#0b1222,#0e1427);border:1px solid var(--border);overflow:hidden}
+.bar .range{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--accent1),var(--accent2));box-shadow:0 0 18px rgba(167,139,250,.45) inset,0 0 24px rgba(34,211,238,.35);transition:left .4s ease, width .4s ease}
+.badge{display:inline-flex;align-items:center;gap:.5ch;padding:.35em .7em;border-radius:999px;border:1px solid var(--border);background:#0b1222;color:#muted;font-weight:700}
+.badge strong{color:#e2e8f0}
+.feedback{display:flex;justify-content:center;margin-top:10px}
+.feedback .tag{padding:.4em .8em;border-radius:999px;font-weight:900}
+.up{background:linear-gradient(135deg,#10b981,#34d399)}
+.down{background:linear-gradient(135deg,#f59e0b,#f97316)}
+.equal{background:linear-gradient(135deg,#a78bfa,#22d3ee)}
+.shake{animation:shake .4s}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+.flash{position:absolute;inset:-2px;background:radial-gradient(800px 800px at 50% 50%,rgba(255,255,255,.18),transparent);opacity:0;pointer-events:none}
+.flash.active{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+.fx,canvas.confetti{position:absolute;inset:0;pointer-events:none}
+.particle{position:absolute;width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--accent1),var(--accent2));box-shadow:0 0 14px rgba(255,255,255,.18);animation:fly .8s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:no-preference){.card{animation:rise .6s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="row">
+    <div class="col">
+      <label for="start">开始值</label>
+      <input id="start" type="number" inputmode="numeric" step="1" value="1" placeholder="例如 1">
+    </div>
+    <div class="col">
+      <label for="end">结束值</label>
+      <input id="end" type="number" inputmode="numeric" step="1" value="1000" placeholder="例如 1000">
+    </div>
+  </div>
+  <div class="row">
+    <button id="make" class="btn">生成炸弹</button>
+    <button id="reset" class="btn" disabled>重新开始</button>
+  </div>
+  <div class="section">
+    <label>当前范围</label>
+    <div class="bar" role="progressbar" aria-label="范围条">
+      <div id="range" class="range" style="left:0%;width:100%"></div>
+    </div>
+    <div class="stats">
+      <div class="badge">下限 <strong id="lo">1</strong></div>
+      <div class="badge">上限 <strong id="hi">1000</strong></div>
+      <div class="badge">尝试 <strong id="tries">0</strong></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="row single">
+      <label for="guess">你的猜测</label>
+      <input id="guess" type="number" inputmode="numeric" step="1" placeholder="输入整数后按 Enter 或点击“猜一次”" disabled>
+    </div>
+    <div class="row center">
+      <button id="go" class="btn" disabled>猜一次</button>
+    </div>
+    <div class="feedback" aria-live="polite"><span id="tag" class="tag equal" style="display:none">开始吧！</span></div>
+    <div id="msg" class="output">还没有生成炸弹 🎯</div>
+    <div class="hint">规则：例如 1–1000、炸弹=77，若猜 50 → 范围更新为 <strong>50–1000</strong>；若猜 900 → 范围更新为 <strong>1–900</strong>。</div>
+  </div>
+  <div id="flash" class="flash" aria-hidden="true"></div>
+  <div id="fx" class="fx" aria-hidden="true"></div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+</div>
+<script>
+function $(q){return document.querySelector(q)}
+const els={
+  card:$('#card'), start:$('#start'), end:$('#end'), make:$('#make'), reset:$('#reset'),
+  range:$('#range'), lo:$('#lo'), hi:$('#hi'), tries:$('#tries'),
+  guess:$('#guess'), go:$('#go'), msg:$('#msg'), tag:$('#tag'),
+  flash:$('#flash'), fx:$('#fx'), canvas:$('#confetti')
+};
+Object.keys(els).forEach(k=>console.assert(els[k], 'Missing element:', k));
+const ctx=els.canvas.getContext('2d');
+let W,H;function resize(){W=els.canvas.width=els.card.clientWidth;H=els.canvas.height=els.card.clientHeight}window.addEventListener('resize',resize);resize();
+function setBar(lo,hi,min0,max0){const total=max0-min0+1;const left=((lo-min0)/total)*100;const width=((hi-lo+1)/total)*100;els.range.style.left=left+'%';els.range.style.width=width+'%'}
+function randint(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function burstAt(el,count){if(!el) return;const r=el.getBoundingClientRect();const c=els.card.getBoundingClientRect();const cx=r.left-c.left+r.width/2;const cy=r.top-c.top+r.height/2;for(let i=0;i<count;i++){const p=document.createElement('span');p.className='particle';p.style.left=cx+'px';p.style.top=cy+'px';const ang=Math.random()*Math.PI*2;const dist=60+Math.random()*120;const dx=Math.cos(ang)*dist;const dy=Math.sin(ang)*dist;p.style.setProperty('--dx',dx+'px');p.style.setProperty('--dy',dy+'px');els.fx.appendChild(p);setTimeout(()=>p.remove(),900)}}
+function flashScreen(){els.flash.classList.remove('active');void els.flash.offsetWidth;els.flash.classList.add('active')}
+let confetti=[];function confettiBoom(){for(let i=0;i<140;i++){confetti.push({x:W/2,y:H/2,vx:(Math.random()*2-1)*6,vy:(Math.random()*-8-2),g:.22,life:Math.random()*120+60,size:6+Math.random()*6,rot:Math.random()*Math.PI})}}
+(function step(){const c=ctx;c.clearRect(0,0,W,H);confetti=confetti.filter(p=>p.life>0);for(const p of confetti){p.life--;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=.07;c.save();c.translate(p.x,p.y);c.rotate(p.rot);c.fillStyle='white';c.fillRect(-p.size/2,-p.size/2,p.size,p.size);c.restore()}requestAnimationFrame(step)})();
+const state={min0:1,max0:1000,lo:1,hi:1000,target:null,tries:0,live:false};
+function reset(hard){state.min0=Number(els.start.value)||1;state.max0=Number(els.end.value)||1000;state.lo=Math.ceil(Math.min(state.min0,state.max0));state.hi=Math.floor(Math.max(state.min0,state.max0));state.tries=0;state.target=null;state.live=false;els.tries.textContent='0';els.lo.textContent=state.lo;els.hi.textContent=state.hi;setBar(state.lo,state.hi,state.min0,state.max0);els.msg.textContent='还没有生成炸弹 🎯';els.msg.classList.remove('big');els.tag.style.display='none';els.go.disabled=true;els.guess.disabled=true;els.reset.disabled=true;els.make.disabled=false;els.guess.value='';if(hard){els.start.disabled=false;els.end.disabled=false}}
+function start(){const a=Number(els.start.value),c=Number(els.end.value);if(!isFinite(a)||!isFinite(c)){invalid('请输入开始值与结束值');return}state.min0=Math.ceil(Math.min(a,c));state.max0=Math.floor(Math.max(a,c));if(state.min0>state.max0){invalid('区间内没有整数');return}state.lo=state.min0;state.hi=state.max0;state.target=randint(state.lo,state.hi);state.tries=0;state.live=true;els.start.disabled=true;els.end.disabled=true;els.make.disabled=true;els.reset.disabled=false;els.guess.disabled=false;els.go.disabled=false;els.msg.textContent='炸弹已藏好！开始猜吧';els.msg.classList.remove('big');els.lo.textContent=state.lo;els.hi.textContent=state.hi;els.tries.textContent='0';setBar(state.lo,state.hi,state.min0,state.max0);burstAt(els.msg,16)}
+function invalid(t){els.msg.textContent=t;els.card.classList.remove('shake');void els.card.offsetWidth;els.card.classList.add('shake')}
+function hint(type){els.tag.style.display='inline-block';els.tag.className='tag '+(type==='up'?'up':type==='down'?'down':'equal');els.tag.textContent=type==='up'?'更大 ↑':type==='down'?'更小 ↓':'命中！'}
+function updateRange(lo,hi,g,t){if(g===t) return {lo,hi,status:'hit'};if(g<t) return {lo:Math.max(lo,g),hi,status:'up'};return {lo,hi:Math.min(hi,g),status:'down'}}
+function applyGuess(){if(!state.live){invalid('请先点击“生成炸弹”');return}const g=Number(els.guess.value);if(!Number.isInteger(g)){invalid('请输入整数');burstAt(els.guess,10);return}if(g<state.lo||g>state.hi){invalid('请在当前范围内猜：'+state.lo+'～'+state.hi);burstAt(els.guess,10);return}state.tries++;els.tries.textContent=String(state.tries);const next=updateRange(state.lo,state.hi,g,state.target);state.lo=next.lo;state.hi=next.hi;setBar(state.lo,state.hi,state.min0,state.max0);els.lo.textContent=state.lo;els.hi.textContent=state.hi;if(next.status==='hit'){state.live=false;els.msg.textContent='💥 BOOM! 你触发了数字炸弹：'+g;els.msg.classList.add('big');hint('equal');flashScreen();burstAt(els.msg,30);confettiBoom();els.go.disabled=true;els.guess.disabled=true;return}if(next.status==='up'){hint('up');els.msg.textContent='再高一点';burstAt(els.lo,10)}else{hint('down');els.msg.textContent='再低一点';burstAt(els.hi,10)}}
+els.make.addEventListener('click',start);els.reset.addEventListener('click',()=>reset(true));els.go.addEventListener('click',applyGuess);els.guess.addEventListener('keydown',e=>{if(e.key==='Enter')applyGuess()});[els.start,els.end].forEach(x=>x.addEventListener('keydown',ev=>{if(ev.key==='Enter')start()}));
+reset(true);
+
+// ---- Lightweight tests (console) ----
+(function runTests(){
+  console.log('%cRunning tests…','font-weight:bold');
+  console.assert(typeof updateRange==='function','updateRange missing');
+  let r;
+  r=updateRange(1,1000,50,77); console.assert(r.lo===50 && r.hi===1000 && r.status==='up','TC1 failed',r);
+  r=updateRange(1,1000,900,77); console.assert(r.lo===1 && r.hi===900 && r.status==='down','TC2 failed',r);
+  r=updateRange(1,1000,77,77); console.assert(r.lo===1 && r.hi===1000 && r.status==='hit','TC3 failed',r);
+  ['card','start','end','make','reset','range','lo','hi','tries','guess','go','msg','tag','flash','fx','canvas'].forEach(id=>{
+    console.assert(!!els[id], 'DOM missing: '+id)
+  });
+  console.log('%cAll tests queued. Check for assertion failures above.','color:#10b981');
+})();
+</script>
+</body>
+</html>
